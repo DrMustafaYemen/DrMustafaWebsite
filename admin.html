@@ -1,0 +1,209 @@
+﻿<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>لوحة إدارة الموقع</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap admin">
+    <h1>لوحة إدارة الموقع</h1>
+
+    <div id="loginBox" class="card">
+      <label>أدخل كلمة المرور للوصول إلى لوحة الإدارة:</label>
+      <input id="pwd" type="password" placeholder="كلمة المرور" />
+      <div class="row">
+        <button onclick="doLogin()">تسجيل الدخول</button>
+      </div>
+      <small>ملاحظة: كلمة المرور: <strong>mustafa</strong></small>
+    </div>
+
+    <div id="adminUI" class="hidden">
+      <section class="card">
+        <h3>البيانات الشخصية</h3>
+        <label>الاسم:</label>
+        <input id="admin_name" />
+        <label>اللقب / المهنة:</label>
+        <input id="admin_title" />
+        <label>النبذة التعريفية:</label>
+        <textarea id="admin_bio" rows="3"></textarea>
+        <label>البريد الإلكتروني للاتصال:</label>
+        <input id="admin_email" />
+      </section>
+
+      <section class="card">
+        <h3>المقالات والمقابلات</h3>
+        <div id="admin_articles"></div>
+        <input id="newArticleTitle" placeholder="عنوان المقال" />
+        <input id="newArticleLink" placeholder="رابط المقال" />
+        <div class="row"><button onclick="addArticle()">إضافة مقال</button></div>
+      </section>
+
+      <section class="card">
+        <h3>الأرشيف</h3>
+        <div id="admin_archive"></div>
+        <input id="newArchiveTitle" placeholder="عنوان الأرشيف" />
+        <input id="newArchiveLink" placeholder="رابط الأرشيف أو ملف" />
+        <div class="row"><button onclick="addArchive()">إضافة أرشيف</button></div>
+      </section>
+
+      <section class="card">
+        <h3>خيارات الحفظ والاستيراد</h3>
+        <div class="row">
+          <button onclick="saveLocal()">💾 حفظ محليًا (LocalStorage)</button>
+          <button onclick="downloadDataJSON()">⬇️ تنزيل data.json</button>
+          <label>استيراد data.json: <input type="file" id="fileImportAdmin" onchange="importFromAdmin(event)"></label>
+        </div>
+        <small>لمن يعمل على خادم محلي (XAMPP) يمكن استخدام save.php (مرفق).</small>
+      </section>
+
+      <div class="row">
+        <button onclick="logout()">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <footer class="card footer">الموقع الرسمي — إدارة المحتوى</footer>
+  </div>
+
+<script>
+const ADMIN_PASS = 'mustafa';
+
+function doLogin(){
+  const v = document.getElementById('pwd').value.trim();
+  if(v === ADMIN_PASS){
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('adminUI').classList.remove('hidden');
+    loadDataToAdmin();
+  } else {
+    alert('كلمة المرور خاطئة');
+  }
+}
+function logout(){
+  document.getElementById('adminUI').classList.add('hidden');
+  document.getElementById('loginBox').classList.remove('hidden');
+  document.getElementById('pwd').value='';
+}
+
+// data model
+let DATA = {
+  name: "الدكتور مصطفى محمود اليمن",
+  title: "كاتب وباحث يمني مهتم بالشؤون الفكرية والسياسية",
+  bio: "وله العديد من المقالات والمقابلات المنشورة في الصحف والمواقع العربية",
+  email: "a75478286@gmail.com",
+  articles: [],
+  archive: []
+};
+
+function loadDataToAdmin(){
+  // حاول جلب من localStorage أو data.json
+  const ls = localStorage.getItem('dm_data');
+  if(ls){
+    DATA = JSON.parse(ls);
+    applyToAdmin();
+    return;
+  }
+  // محاولة جلب data.json (قد تفشل عند فتح ملف عبر file://)
+  fetch('data.json').then(r => r.json()).then(json => {
+    DATA = json; applyToAdmin();
+  }).catch(err => {
+    applyToAdmin();
+  });
+}
+
+function applyToAdmin(){
+  document.getElementById('admin_name').value = DATA.name || '';
+  document.getElementById('admin_title').value = DATA.title || '';
+  document.getElementById('admin_bio').value = DATA.bio || '';
+  document.getElementById('admin_email').value = DATA.email || '';
+  renderArticlesAdmin();
+  renderArchiveAdmin();
+}
+
+function renderArticlesAdmin(){
+  const c = document.getElementById('admin_articles'); c.innerHTML='';
+  DATA.articles.forEach((a,i)=>{
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML = `<input value="${escapeHtml(a.title)}" onchange="editArticleTitle(${i},this.value)" />
+                     <input value="${escapeHtml(a.link)}" onchange="editArticleLink(${i},this.value)" />
+                     <button onclick="deleteArticle(${i})">حذف</button>`;
+    c.appendChild(div);
+  });
+}
+function renderArchiveAdmin(){
+  const c = document.getElementById('admin_archive'); c.innerHTML='';
+  DATA.archive.forEach((a,i)=>{
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML = `<input value="${escapeHtml(a.title)}" onchange="editArchiveTitle(${i},this.value)" />
+                     <input value="${escapeHtml(a.link)}" onchange="editArchiveLink(${i},this.value)" />
+                     <button onclick="deleteArchive(${i})">حذف</button>`;
+    c.appendChild(div);
+  });
+}
+
+// article functions
+function addArticle(){
+  const t=document.getElementById('newArticleTitle').value.trim();
+  const l=document.getElementById('newArticleLink').value.trim();
+  if(!t||!l){ alert('أدخل عنوان ورابط'); return; }
+  DATA.articles.push({title:t,link:l});
+  document.getElementById('newArticleTitle').value=''; document.getElementById('newArticleLink').value='';
+  renderArticlesAdmin();
+}
+function editArticleTitle(i,v){ DATA.articles[i].title=v; }
+function editArticleLink(i,v){ DATA.articles[i].link=v; }
+function deleteArticle(i){ DATA.articles.splice(i,1); renderArticlesAdmin(); }
+
+// archive functions
+function addArchive(){
+  const t=document.getElementById('newArchiveTitle').value.trim();
+  const l=document.getElementById('newArchiveLink').value.trim();
+  if(!t||!l){ alert('أدخل عنوان ورابط الأرشيف'); return; }
+  DATA.archive.push({title:t,link:l});
+  document.getElementById('newArchiveTitle').value=''; document.getElementById('newArchiveLink').value='';
+  renderArchiveAdmin();
+}
+function editArchiveTitle(i,v){ DATA.archive[i].title=v; }
+function editArchiveLink(i,v){ DATA.archive[i].link=v; }
+function deleteArchive(i){ DATA.archive.splice(i,1); renderArchiveAdmin(); }
+
+// save and export
+function saveLocal(){
+  DATA.name = document.getElementById('admin_name').value;
+  DATA.title = document.getElementById('admin_title').value;
+  DATA.bio = document.getElementById('admin_bio').value;
+  DATA.email = document.getElementById('admin_email').value;
+  localStorage.setItem('dm_data', JSON.stringify(DATA));
+  alert('تم الحفظ محليًا ✅');
+}
+function downloadDataJSON(){
+  saveLocal();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 2)], {type: 'application/json'}));
+  a.download = 'data.json';
+  a.click();
+}
+function importFromAdmin(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      DATA = JSON.parse(reader.result);
+      saveLocal();
+      applyToAdmin();
+      alert('تم استيراد البيانات ✅');
+    }catch(err){ alert('ملف غير صالح'); }
+  };
+  reader.readAsText(f);
+}
+
+function importData(event){ /* placeholder for index import via file input */ }
+
+// helper
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function exportData(){ downloadDataJSON(); }
+
+</script>
+</body>
+</html>

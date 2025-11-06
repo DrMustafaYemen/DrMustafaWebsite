@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>الدكتور مصطفى محمود اليمن</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <img id="photo" src="photo.jpg" alt="د. مصطفى" />
+      <div class="info">
+        <h1 id="name">الدكتور مصطفى محمود اليمن</h1>
+        <h3 id="title">كاتب وباحث يمني مهتم بالشؤون الفكرية والسياسية</h3>
+        <p id="bio">وله العديد من المقالات والمقابلات المنشورة في الصحف والمواقع العربية</p>
+        <div class="meta">
+          <span>📧 <a id="email" href="mailto:a75478286@gmail.com">a75478286@gmail.com</a></span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="icons card">
+      <button onclick="downloadCV()">📄 تحميل السيرة الذاتية</button>
+      <button onclick="toggleSection('articles')">📰 المقالات والمقابلات</button>
+      <button onclick="toggleSection('archive')">🗂️ الأرشيف</button>
+      <button onclick="toggleSection('notebook')">📝 المفكرة</button>
+      <button onclick="openAdmin()">🔒 لوحة الإدارة</button>
+      <button onclick="sharePage()">🔗 مشاركة</button>
+    </nav>
+
+    <section id="articles" class="card hidden">
+      <h4>المقالات والمقابلات</h4>
+      <div id="articlesList">تحميل البيانات...</div>
+    </section>
+
+    <section id="archive" class="card hidden">
+      <h4>الأرشيف</h4>
+      <div id="archiveList">تحميل البيانات...</div>
+    </section>
+
+    <section id="notebook" class="card hidden">
+      <h4>المفكرة — كتابة ونشر</h4>
+      <textarea id="postText" rows="4" placeholder="اكتب منشورك هنا..."></textarea>
+      <div class="row">
+        <input id="externalLink" placeholder="رابط خارجي (اختياري)" />
+        <select id="shareTarget">
+          <option value="facebook">فيسبوك</option>
+          <option value="twitter">تويتر</option>
+          <option value="whatsapp">واتساب</option>
+          <option value="telegram">تلجرام</option>
+          <option value="link">رابط خارجي</option>
+        </select>
+      </div>
+      <div class="row">
+        <button onclick="publish()">نشر</button>
+        <button onclick="clearPost()">مسح</button>
+      </div>
+      <small>ملاحظة: عند اختيار "رابط خارجي" سيُفتح الرابط الموجود في الحقل أعلاه.</small>
+    </section>
+
+    <footer class="card footer">
+      الموقع الرسمي للدكتور مصطفى محمود اليمن © جميع الحقوق محفوظة
+    </footer>
+
+    <!-- أدوات مساعدة: استيراد بيانات من ملف أو من localStorage -->
+    <div class="tools card">
+      <label>استيراد بيانات (data.json): <input type="file" id="importFile" onchange="importData(event)"></label>
+      <button onclick="exportData()">تحميل نسخة احتياطية (data.json)</button>
+      <small>ملاحظة: الموقع يحمِل البيانات من data.json إن وجدت، وإلا يستخدم بيانات محفوظة محليًا (LocalStorage).</small>
+    </div>
+  </div>
+
+<script src="script.js"></script>
+</body>
+</html>
